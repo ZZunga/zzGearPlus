@@ -8,6 +8,7 @@
 
     <string id="showIcon_title">Show gear icon</string>
     <string id="showBattery_title">Show shifting battery</string>
+    <string id="showValues_title">Show gear / ratio numbers</string>
     <string id="showUsage_title">Shade rings by time in gear</string>
     <string id="showTeeth_title">Show teeth (large wide field)</string>
 

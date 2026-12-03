@@ -23,6 +23,8 @@ class zzGearPlusView extends WatchUi.DataField {
     hidden var mRestored = false;
     hidden var mTick = 0;
     hidden var mBg = Graphics.COLOR_WHITE;
+    // 기기 야간 모드. 배경이 투명일 때 밝기를 정하는 데 쓴다 (앱의 onNightModeChanged 에서 갱신)
+    hidden var mNightMode = false;
     hidden var mBig = false;        // 1050/1060 (화면폭 480 이상). onUpdate 에서 매번 묻지 않는다
     // 그리기 공통값: 인자로 넘기면 호출마다 스택을 먹는다 (데이터 필드 스택은 RAM 과 별개로 작다)
     hidden var mCfg = null;
@@ -157,25 +159,31 @@ class zzGearPlusView extends WatchUi.DataField {
         mLabelF = null;
         mIconF = null;
 
+        // 단수·기어비 글자를 끄면 그 폰트는 올리지 않는다 (그림에 쓸 메모리가 는다)
+        var sv = cfg.showValues;
         if (w > screenW * 0.75) {
-            mFrame = Layout.computeWide(w, h, screenW, cfg.showIcon, cfg.showBatt, cfg.showTeeth);
+            mFrame = Layout.computeWide(w, h, screenW, cfg.showIcon, cfg.showBatt, cfg.showTeeth, sv);
             mTitleF = WatchUi.loadResource(Rez.Fonts.WideTitle);
-            mLabelF = WatchUi.loadResource(Rez.Fonts.WideLabel);
             if (cfg.showIcon) {
                 mIconF = WatchUi.loadResource(Rez.Fonts.IconSub);   // 아이콘 크기는 10분할 칸과 동일
             }
-            if (mFrame.tall) {
-                mSubF = WatchUi.loadResource(Rez.Fonts.C10Sub);
-                mDecF = WatchUi.loadResource(Rez.Fonts.C10Dec);
-            } else {
-                mMainF = WatchUi.loadResource(Rez.Fonts.C10Sub);   // 넓고 낮은 칸의 기어 숫자 (작게)
+            if (sv) {
+                mLabelF = WatchUi.loadResource(Rez.Fonts.WideLabel);
+                if (mFrame.tall) {
+                    mSubF = WatchUi.loadResource(Rez.Fonts.C10Sub);
+                    mDecF = WatchUi.loadResource(Rez.Fonts.C10Dec);
+                } else {
+                    mMainF = WatchUi.loadResource(Rez.Fonts.C10Sub);   // 넓고 낮은 칸의 기어 숫자 (작게)
+                }
             }
         } else {
-            mFrame = Layout.compute(w, h, screenW, cfg.showIcon, cfg.showBatt);
-            mMainF = WatchUi.loadResource(Rez.Fonts.C10Main);
-            mSubF = WatchUi.loadResource(Rez.Fonts.C10Sub);
-            mDecF = WatchUi.loadResource(Rez.Fonts.C10Dec);
-            mHeadF = WatchUi.loadResource(Rez.Fonts.C10Head);
+            mFrame = Layout.compute(w, h, screenW, cfg.showIcon, cfg.showBatt, sv);
+            if (sv) {
+                mMainF = WatchUi.loadResource(Rez.Fonts.C10Main);
+                mSubF = WatchUi.loadResource(Rez.Fonts.C10Sub);
+                mDecF = WatchUi.loadResource(Rez.Fonts.C10Dec);
+                mHeadF = WatchUi.loadResource(Rez.Fonts.C10Head);
+            }
             if (cfg.showIcon && mFrame.iconSize > 0) {
                 mIconF = WatchUi.loadResource(Rez.Fonts.IconSub);
             }
@@ -188,6 +196,12 @@ class zzGearPlusView extends WatchUi.DataField {
 
     // ---- 그리기 ------------------------------------------------------
 
+    // 기기 야간 모드 읽기
+    function readNightMode() {
+        var ds = System.getDeviceSettings();
+        mNightMode = (ds has :isNightModeEnabled) ? (ds.isNightModeEnabled == true) : false;
+    }
+
     function onUpdate(dc) {
         var cfg = Config.read();
         if (mFrame == null || mFrame.w != dc.getWidth() || mFrame.h != dc.getHeight()) {
@@ -198,28 +212,27 @@ class zzGearPlusView extends WatchUi.DataField {
         // 배경색 (설정 bgMode)
         //   0 자동 : 1050/1060 은 기기 화면과 같은 색으로 칠한다 (#17181D / 남색 글씨)
         //   1 그대로 : 기기가 알려준 검정·흰색 그대로 칠한다
-        //   2 투명 : 아예 칠하지 않아 기기 배경이 그대로 비친다 (테마가 무엇이든 일치)
         var bg = getBackgroundColor();
         var sysClear = (bg == Graphics.COLOR_TRANSPARENT);   // 기기가 "투명"이라고 알려준 경우
-        var dark = (bg == Graphics.COLOR_BLACK || sysClear);
+        // 투명이면 배경색으로 주야를 알 수 없으니 기기 야간 모드를 본다
+        if (sysClear) { readNightMode(); }
+        var dark = (bg == Graphics.COLOR_BLACK) || (sysClear && mNightMode);
         var soft = mBig && (cfg.bgMode != Config.BG_PLAIN);
         var fg;
         if (dark) {
             bg = soft ? 0x17181D : Graphics.COLOR_BLACK;
             fg = Graphics.COLOR_WHITE;
         } else {
-            bg = soft ? 0xDCDCDC : Graphics.COLOR_WHITE;   // 1050/1060 의 밝은 배경은 순백이 아니다
-            fg = soft ? 0x313152 : Graphics.COLOR_BLACK;
+            // 밝은 배경은 1050/1060 도 순흰색이다. 전에 0xDCDCDC 로 칠했더니
+            // 1050 사용자가 회색으로 보인다고 알려왔다 (어두운 쪽 0x17181D 만 실측값)
+            bg = Graphics.COLOR_WHITE;
+            fg = Graphics.COLOR_BLACK;
         }
         var dim = dark ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
 
         mBg = bg;
-        // 지우기만 투명으로 (mBg 는 도형 속을 파낼 때 쓰므로 실제 색 유지).
-        // 자동 모드에서도 기기가 투명이라고 알려줬으면 칠하지 않는다 - 그게 색이 어긋나던 원인.
-        var noFill = (cfg.bgMode == Config.BG_CLEAR)
-                  || (cfg.bgMode == Config.BG_AUTO && sysClear);
-        var clearBg = noFill ? Graphics.COLOR_TRANSPARENT : bg;
-        dc.setColor(clearBg, clearBg);
+        // 늘 칠한다. 칠하지 않으면 앞 화면 글자가 안 지워져 겹쳐 보인다
+        dc.setColor(bg, bg);
         dc.clear();
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
@@ -255,26 +268,39 @@ class zzGearPlusView extends WatchUi.DataField {
 
     // ---- 좁은 칸 ----
     hidden function drawNarrow(dc, f) {
+        var sv = mCfg.showValues;
         if (mCfg.gearView == Config.GV_BAR) {
             // 막대는 칸을 다 쓰고, 오른쪽 위 빈 자리에 기어 숫자를 넣는다
             drawBars(dc, f.L, f.R, f.areaTop, f.B, false);
-            var areaH = f.B - f.areaTop;
-            var big = (f.mainCap <= (areaH * 62) / 100);
-            var cap = big ? f.mainCap : f.subCap;
-            drawMainNarrow(dc, f, ((f.R - f.L) * 45) / 100, f.areaTop + cap + f.ug);
+            if (sv) {
+                var areaH = f.B - f.areaTop;
+                var big = (f.mainCap <= (areaH * 62) / 100);
+                var cap = big ? f.mainCap : f.subCap;
+                drawMainNarrow(dc, f, ((f.R - f.L) * 45) / 100, f.areaTop + cap + f.ug);
+            }
         } else {
             // 1) 동심원: 크기는 칸 높이로 고정, 자리만 오른쪽으로 10%
             var rr = (f.areaBot - f.areaTop) / 2;
-            var cx = f.areaL + rr + (f.w * 10) / 100;
-            if (cx + rr > f.R) {
-                cx = f.R - rr;
+            var cx;
+            if (sv) {
+                cx = f.areaL + rr + (f.w * 10) / 100;
+                if (cx + rr > f.R) {
+                    cx = f.R - rr;
+                }
+            } else {
+                // 글자가 없으면 칸 가운데에 들어갈 수 있는 만큼 크게
+                var rw = (f.R - f.L) / 2;
+                if (rr > rw) { rr = rw; }
+                cx = (f.L + f.R) / 2;
             }
             if (rr > 8) {
                 drawCassette(dc, cx, f.ringCY, rr);
             }
 
             // 2) 기어 숫자: 동심원 오른쪽에 남는 폭에 맞춰 (앞기어는 70% 크기)
-            drawMainNarrow(dc, f, f.R - (cx + rr) - f.ug * 2, f.B);
+            if (sv) {
+                drawMainNarrow(dc, f, f.R - (cx + rr) - f.ug * 2, f.B);
+            }
         }
 
         // 3) 윗줄: 아이콘 / 바깥쪽 끝 배터리 / 그 안쪽 기어비
@@ -284,7 +310,7 @@ class zzGearPlusView extends WatchUi.DataField {
             xr = f.battRight - f.battW - (f.battH / 5) - f.ug * 2;
         }
         drawIcon(dc, f.iconX, f.iconTop, mAccent);
-        if (f.topBase > f.T && mSubF != null) {
+        if (sv && f.topBase > f.T && mSubF != null) {
             var tv = topValue(false);
             if (tv != null) {
                 drawRatio(dc, xr, f.topBase, f.subCap, f.decCap, mSubF, mDecF, mRatioColor, tv);
@@ -350,10 +376,12 @@ class zzGearPlusView extends WatchUi.DataField {
         var leftEnd = x + dc.getTextWidthInPixels(title, mTitleF);
 
         // 왼쪽 아래: 기어 숫자
-        var wRef = dc.getTextWidthInPixels(mainRef(true), mMainF);
-        dc.drawText(f.L, f.mainTop, mMainF, mainValue(true), Graphics.TEXT_JUSTIFY_LEFT);
-        if (f.L + wRef > leftEnd) {
-            leftEnd = f.L + wRef;
+        if (mCfg.showValues && mMainF != null) {
+            var wRef = dc.getTextWidthInPixels(mainRef(true), mMainF);
+            dc.drawText(f.L, f.mainTop, mMainF, mainValue(true), Graphics.TEXT_JUSTIFY_LEFT);
+            if (f.L + wRef > leftEnd) {
+                leftEnd = f.L + wRef;
+            }
         }
 
         // 오른쪽 위: 바깥쪽 끝에 배터리, 그 왼쪽에 기어비 (10분할 칸과 같은 크기)
@@ -362,8 +390,8 @@ class zzGearPlusView extends WatchUi.DataField {
             drawBattery(dc, f.battRight, f.battCY, f.battW, f.battH, Gears.battStatus);
             xr = f.battRight - f.battW - f.battH / 5 - f.ug * 2;
         }
-        var rs = ratioStr();
-        if (rs != null) {
+        var rs = mCfg.showValues ? ratioStr() : null;
+        if (rs != null && mMainF != null) {
             dc.setColor(mRatioColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(xr, f.T + (f.tlineH - f.subCap) / 2, mMainF, rs, Graphics.TEXT_JUSTIFY_RIGHT);
         }
@@ -395,6 +423,9 @@ class zzGearPlusView extends WatchUi.DataField {
         drawTrain(dc, f, f.L, f.R, areaTop, f.areaBot, 95, -1);
 
         // 맨 아랫줄: 단수 + 기어비 (+ 톱니수)
+        if (!mCfg.showValues || mSubF == null) {
+            return;
+        }
         var s = mainValue(true);
         dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
         dc.drawText(f.L, f.mainTop, mSubF, s, Graphics.TEXT_JUSTIFY_LEFT);

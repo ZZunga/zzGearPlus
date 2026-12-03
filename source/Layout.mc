@@ -83,7 +83,7 @@ module Layout {
     }
 
     // ---- 좁은 칸 -----------------------------------------------------
-    function compute(w, h, screenW, showIcon, showBatt) {
+    function compute(w, h, screenW, showIcon, showBatt, showVal) {
         var f = new Frame();
         f.w = w;
         f.h = h;
@@ -103,7 +103,14 @@ module Layout {
 
         // 칸이 낮으면 윗줄을 빼고 큰 숫자만
         var topH = f.subCap;
-        if (f.T + topH + f.mainCap > f.B) {
+        if (!showVal) {
+            // 글자를 끈 경우 윗줄은 아이콘·배터리를 놓을 때만 남긴다
+            if (!showIcon && !showBatt) {
+                topH = 0;
+            } else if (f.T + topH > f.B) {
+                topH = 0;
+            }
+        } else if (f.T + topH + f.mainCap > f.B) {
             topH = 0;
         }
         f.topBase = f.T + topH;
@@ -134,7 +141,7 @@ module Layout {
     }
 
     // ---- 넓은 칸 -----------------------------------------------------
-    function computeWide(w, h, screenW, showIcon, showBatt, showTeeth) {
+    function computeWide(w, h, screenW, showIcon, showBatt, showTeeth, showVal) {
         var f = new Frame();
         f.wide = true;
         f.w = w;
@@ -179,11 +186,12 @@ module Layout {
         var top = f.T + f.tlineH + pct(h, 0.04, 2);
         if (f.tall) {
             // 구동계는 칸 전체 가운데, 맨 아래 한 줄에 단수·기어비·톱니수
-            f.footBase = f.B;
+            f.footBase = showVal ? f.B : 0;
             f.areaL = f.L;
             f.areaR = f.R;
             f.areaTop = top;
-            f.areaBot = f.B - f.subCap - pct(h, 0.02, 2);
+            // 글자를 끈 경우 아랫줄 자리까지 그림이 쓴다
+            f.areaBot = showVal ? (f.B - f.subCap - pct(h, 0.02, 2)) : f.B;
             f.mainCenter = false;
             f.mainRight = f.L;                      // 아랫줄 왼쪽부터
             f.mainTop = f.B - f.subCap;
@@ -199,7 +207,7 @@ module Layout {
             f.mainCenter = false;
             f.mainRight = f.L;
             f.mainTop = f.B - f.mainCap;            // 기어 숫자는 왼쪽 아래
-            f.footBase = f.B;
+            f.footBase = showVal ? f.B : 0;
             f.bigRatio = (f.B - (f.T + f.tlineH) >= WIDE_VCAP[k]);
             f.ratioCap = f.bigRatio ? WIDE_VCAP[k] : C10_SCAP[k];
         }

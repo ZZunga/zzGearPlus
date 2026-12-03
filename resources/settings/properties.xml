@@ -1,5 +1,5 @@
 <properties>
-    <property id="appVersion" type="string">1.0.2</property>
+    <property id="appVersion" type="string">1.0.3</property>
 
     <!-- 큰 숫자: 0=기어 단수(기본) 1=기어비. 윗줄에는 반대쪽이 들어간다 -->
     <property id="mainValue" type="number">0</property>
@@ -10,6 +10,9 @@
     <!-- 좌상단 기어 아이콘 / 변속기 배터리 (ANT+ 가 알려줄 때만) -->
     <property id="showIcon" type="boolean">true</property>
     <property id="showBattery" type="boolean">true</property>
+
+    <!-- 기어 단수·기어비 글자 (끄면 기어 그림이 칸을 다 쓴다) -->
+    <property id="showValues" type="boolean">true</property>
 
     <!-- 사용 시간이 많은 기어의 링을 진하게 / 넓고 높은 칸 아래 톱니수 -->
     <property id="showUsage" type="boolean">true</property>

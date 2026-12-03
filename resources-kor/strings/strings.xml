@@ -8,6 +8,7 @@
 
     <string id="showIcon_title">기어 아이콘 표시</string>
     <string id="showBattery_title">변속기 배터리 표시</string>
+    <string id="showValues_title">기어 단수·기어비 표시</string>
     <string id="showUsage_title">사용 시간이 많은 기어를 진하게</string>
     <string id="showTeeth_title">톱니수 표시 (넓고 높은 칸)</string>
 
