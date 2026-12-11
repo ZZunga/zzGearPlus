@@ -89,8 +89,9 @@ module Layout {
         f.h = h;
         f.fam = famOf(screenW);
         var k = f.fam;
-        f.L = pct(w, 0.03, 2);
-        f.T = pct(h, 0.05, 2);
+        // 단수·기어비 글자를 끄면 여백을 줄여 그림(막대·동심원)이 실제로 커지게 한다
+        f.L = showVal ? pct(w, 0.03, 2) : pct(w, 0.015, 1);
+        f.T = showVal ? pct(h, 0.05, 2) : pct(h, 0.02, 1);
         f.R = w - f.L;
         f.B = h - f.T;
         f.ug = pct(w, 0.02, 2);
@@ -148,8 +149,9 @@ module Layout {
         f.h = h;
         f.fam = famOf(screenW);
         var k = f.fam;
-        f.L = pct(w, 0.04, 3);
-        f.T = pct(h, 0.05, 2);
+        // 글자를 끈 경우 여백을 줄인다 (막대 모드도 눈에 띄게 커지도록)
+        f.L = showVal ? pct(w, 0.04, 3) : pct(w, 0.02, 2);
+        f.T = showVal ? pct(h, 0.05, 2) : pct(h, 0.02, 1);
         f.R = w - f.L;
         f.B = h - f.T;
         f.ug = pct(w, 0.02, 2);

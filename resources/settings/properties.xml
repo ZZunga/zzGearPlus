@@ -1,5 +1,5 @@
 <properties>
-    <property id="appVersion" type="string">1.0.3</property>
+    <property id="appVersion" type="string">1.0.4</property>
 
     <!-- 큰 숫자: 0=기어 단수(기본) 1=기어비. 윗줄에는 반대쪽이 들어간다 -->
     <property id="mainValue" type="number">0</property>

@@ -58,6 +58,8 @@ Edge 540 / 550 / 840 / 850 / 1040 / 1050 / 1060 / Explore 3 / Explore 3 Plus / M
 Change settings in the Garmin Connect IQ app or Garmin Express.
 
 [What's new]
+v1.0.4
+- Turning off the gear numbers and ratio now really makes the gear graphic bigger. In the bar view it was the same size either way (reported by a user). With the text off, the field margins shrink too, so the bars are drawn longer and wider.
 v1.0.3
 - New setting to hide the gear numbers and the gear ratio. With them off, the gear graphic gets that space.
 - Fixed the light background showing as grey (Edge 1050/1060).

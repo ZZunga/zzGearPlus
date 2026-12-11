@@ -10,7 +10,7 @@ class zzGearPlusApp extends Application.AppBase {
     }
 
     // 업데이트한 기기의 설정 화면에도 새 버전이 보이게 덮어쓴다
-    const APP_VERSION = "1.0.3";
+    const APP_VERSION = "1.0.4";
 
     function getInitialView() {
         if (Application.Properties.getValue("appVersion") != APP_VERSION) {
