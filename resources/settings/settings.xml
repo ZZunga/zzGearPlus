@@ -3,6 +3,13 @@
         <settingConfig type="alphaNumeric" readonly="true"/>
     </setting>
 
+    <setting propertyKey="@Properties.gearView" title="@Strings.GearViewTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.GearViewRing</listEntry>
+            <listEntry value="1">@Strings.GearViewBar</listEntry>
+        </settingConfig>
+    </setting>
+
     <setting propertyKey="@Properties.mainValue" title="@Strings.mainValue_title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.mainGear</listEntry>
@@ -40,13 +47,6 @@
         <settingConfig type="list">
             <listEntry value="0">@Strings.bgAuto</listEntry>
             <listEntry value="1">@Strings.bgPlain</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.gearView" title="@Strings.GearViewTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.GearViewRing</listEntry>
-            <listEntry value="1">@Strings.GearViewBar</listEntry>
         </settingConfig>
     </setting>
 
