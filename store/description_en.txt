@@ -58,6 +58,10 @@ Edge 540 / 550 / 840 / 850 / 1040 / 1050 / 1060 / Explore 3 / Explore 3 Plus / M
 Change settings in the Garmin Connect IQ app or Garmin Express.
 
 [What's new]
+v1.0.5
+- With the large number set to gear ratio, the values swapped places but the colours did not, so the gear number showed in blue. The gear ratio is now blue wherever it appears (red on cross-chaining) and the gear number uses the text colour.
+- Fixed wide, short fields showing the gear ratio twice and no gear number when the large number was set to gear ratio.
+- Bar view, one slot of the 10-field layout: a small front chainring (front shift) bar now sits next to the gear icon, with the current front gear in blue (hidden on 1x drivetrains).
 v1.0.4
 - Turning off the gear numbers and ratio now really makes the gear graphic bigger. In the bar view it was the same size either way (reported by a user). With the text off, the field margins shrink too, so the bars are drawn longer and wider.
 v1.0.3

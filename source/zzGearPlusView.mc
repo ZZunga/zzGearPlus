@@ -34,6 +34,10 @@ class zzGearPlusView extends WatchUi.DataField {
     hidden var mAccent = Graphics.COLOR_ORANGE;
     hidden var mBlue = Graphics.COLOR_DK_BLUE;
     hidden var mRatioColor = Graphics.COLOR_DK_BLUE;
+    // 글자색은 자리가 아니라 내용으로 정한다: 기어비는 어느 자리든 파랑(크로스체인 빨강), 단수는 글자색.
+    //  큰 숫자를 기어비로 두면 두 자리 값이 서로 바뀌므로 색도 같이 바뀐다
+    hidden var mMainColor = Graphics.COLOR_BLACK;   // 큰 숫자 자리
+    hidden var mTopColor = Graphics.COLOR_DK_BLUE;  // 보조값 자리 (좁은 칸 윗줄 / 넓은 칸 오른쪽 위 / 아랫줄 둘째)
     hidden var mCross = false;
 
     hidden var mFitFront = null;
@@ -251,6 +255,9 @@ class zzGearPlusView extends WatchUi.DataField {
         mAccent = accent;
         mBlue = blue;
         mRatioColor = ratioColor;
+        var ratioMain = (cfg.mainValue == Config.MAIN_RATIO);
+        mMainColor = ratioMain ? ratioColor : fg;
+        mTopColor = ratioMain ? fg : ratioColor;
         mCross = cross;
 
         if (f.wide) {
@@ -313,15 +320,59 @@ class zzGearPlusView extends WatchUi.DataField {
         if (sv && f.topBase > f.T && mSubF != null) {
             var tv = topValue(false);
             if (tv != null) {
-                drawRatio(dc, xr, f.topBase, f.subCap, f.decCap, mSubF, mDecF, mRatioColor, tv);
+                xr = drawRatio(dc, xr, f.topBase, f.subCap, f.decCap, mSubF, mDecF, mTopColor, tv);
             }
+        }
+
+        // 4) 막대 모드: 아이콘 옆에 앞 체인링(앞변속) 막대. 아래 큰 막대는 뒤 카세트만 그린다
+        if (mCfg.gearView == Config.GV_BAR && f.topBase > f.T && !Gears.oneX()) {
+            var fxL = f.L;
+            if (mIconF != null && f.iconSize > 0) {
+                fxL = f.iconX + dc.getTextWidthInPixels("@", mIconF) + f.ug;
+            }
+            drawFrontMini(dc, fxL, xr - f.ug * 2, f.T, f.topBase);
+        }
+    }
+
+    // 좁은 칸 윗줄의 작은 앞 체인링 막대 (아래 카세트 막대와 같은 규칙: 높이 = 톱니 크기, 현재 = 파랑).
+    //  x0 ~ xMax 안에 다 들어가지 않으면 그리지 않는다
+    hidden function drawFrontMini(dc, x0, xMax, top, bot) {
+        var n = (Gears.fMax != null) ? Gears.fMax : 2;
+        if (n < 1) { n = 1; }
+        if (n > 3) { n = 3; }
+        var h = bot - top;
+        var bw = (h * 26) / 100;
+        if (bw < 2) { bw = 2; }
+        var gap = (h * 18) / 100;
+        if (gap < 2) { gap = 2; }
+        var step = bw + gap;
+        if (h < 8 || x0 + step * n - gap > xMax) {
+            return;
+        }
+        var mark = h / 12;
+        if (mark < 2) { mark = 2; }
+        var bh0 = h - mark - 1;
+        var cur = Gears.frontPos();
+        var base = mDark ? 0x3A3A40 : 0xC6C6CC;
+        var x = x0;
+        for (var i = 0; i < n; i++) {
+            var bh = (n <= 1) ? bh0 : ((bh0 * (58 + (42 * i) / (n - 1))) / 100);
+            if (i == cur) {
+                dc.setColor(mBlue, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(x, bot - bh, bw, bh);
+                dc.fillRectangle(x, bot - bh - mark - 1, bw, mark);
+            } else {
+                dc.setColor(base, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(x, bot - bh, bw, bh);
+            }
+            x += step;
         }
     }
 
     // 좁은 칸 기어 숫자. 앞기어는 뒷기어의 70% 크기로 앞에 붙인다.
     //  avail 안에 들어가는 가장 큰 조합을 고른다 (메인+70% -> 보조+소수 -> 보조만)
     hidden function drawMainNarrow(dc, f, avail, baseY) {
-        dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(mMainColor, Graphics.COLOR_TRANSPARENT);
         if (mCfg.mainValue == Config.MAIN_RATIO || Gears.oneX() || Gears.fIdx == null) {
             // 한 덩어리 (기어비 표시거나 1x)
             var one = mainValue(false);
@@ -375,24 +426,26 @@ class zzGearPlusView extends WatchUi.DataField {
         dc.drawText(x, f.titleY, mTitleF, title, Graphics.TEXT_JUSTIFY_LEFT);
         var leftEnd = x + dc.getTextWidthInPixels(title, mTitleF);
 
-        // 왼쪽 아래: 기어 숫자
+        // 왼쪽 아래: 큰 숫자 자리 (기본 기어 단수, 설정에 따라 기어비)
         if (mCfg.showValues && mMainF != null) {
             var wRef = dc.getTextWidthInPixels(mainRef(true), mMainF);
+            dc.setColor(mMainColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(f.L, f.mainTop, mMainF, mainValue(true), Graphics.TEXT_JUSTIFY_LEFT);
             if (f.L + wRef > leftEnd) {
                 leftEnd = f.L + wRef;
             }
         }
 
-        // 오른쪽 위: 바깥쪽 끝에 배터리, 그 왼쪽에 기어비 (10분할 칸과 같은 크기)
+        // 오른쪽 위: 바깥쪽 끝에 배터리, 그 왼쪽에 보조값 (10분할 칸과 같은 크기)
+        //  큰 숫자가 기어비면 여기는 기어 단수. 전에는 늘 기어비를 그려 기어비가 두 번 나오고 단수가 빠졌다
         var xr = f.R;
         if (f.battW > 0 && Gears.battStatus != null) {
             drawBattery(dc, f.battRight, f.battCY, f.battW, f.battH, Gears.battStatus);
             xr = f.battRight - f.battW - f.battH / 5 - f.ug * 2;
         }
-        var rs = mCfg.showValues ? ratioStr() : null;
+        var rs = mCfg.showValues ? topValue(true) : null;
         if (rs != null && mMainF != null) {
-            dc.setColor(mRatioColor, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(mTopColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(xr, f.T + (f.tlineH - f.subCap) / 2, mMainF, rs, Graphics.TEXT_JUSTIFY_RIGHT);
         }
 
@@ -427,10 +480,10 @@ class zzGearPlusView extends WatchUi.DataField {
             return;
         }
         var s = mainValue(true);
-        dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(mMainColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(f.L, f.mainTop, mSubF, s, Graphics.TEXT_JUSTIFY_LEFT);
         var x2 = f.L + dc.getTextWidthInPixels(mainRef(true), mSubF) + f.ug * 2;
-        x2 = drawRatioLeft(dc, x2, f.footBase, f.subCap, f.decCap, mSubF, mDecF, mRatioColor, topValue(true));
+        x2 = drawRatioLeft(dc, x2, f.footBase, f.subCap, f.decCap, mSubF, mDecF, mTopColor, topValue(true));
         if (mCfg.showTeeth && mLabelF != null) {
             var teeth = teethStr();
             if (teeth != null && x2 + f.ug * 2 + dc.getTextWidthInPixels(teeth, mLabelF) <= f.R) {
