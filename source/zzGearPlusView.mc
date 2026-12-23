@@ -316,6 +316,7 @@ class zzGearPlusView extends WatchUi.DataField {
             drawBattery(dc, f.battRight, f.battCY, f.battW, f.battH, Gears.battStatus);
             xr = f.battRight - f.battW - (f.battH / 5) - f.ug * 2;
         }
+        var xrBatt = xr;
         drawIcon(dc, f.iconX, f.iconTop, mAccent);
         if (sv && f.topBase > f.T && mSubF != null) {
             var tv = topValue(false);
@@ -330,7 +331,14 @@ class zzGearPlusView extends WatchUi.DataField {
             if (mIconF != null && f.iconSize > 0) {
                 fxL = f.iconX + dc.getTextWidthInPixels("@", mIconF) + f.ug;
             }
-            drawFrontMini(dc, fxL, xr - f.ug * 2, f.T, f.topBase);
+            // 오른쪽 끝은 보조값의 가장 긴 모양("9.9" / "12") 기준으로 잡아, 값이 생기거나 바뀌어도 막대 길이가 그대로이게
+            var fxR = xr;
+            if (sv && mSubF != null) {
+                var tRef = (mCfg.mainValue == Config.MAIN_RATIO) ? Gears.refStr(false) : "9.9";
+                var xRef = xrBatt - dc.getTextWidthInPixels(tRef, mSubF);
+                if (xRef < fxR) { fxR = xRef; }
+            }
+            drawFrontMini(dc, fxL, fxR - f.ug * 2, f.T, f.topBase);
         }
     }
 
@@ -353,9 +361,9 @@ class zzGearPlusView extends WatchUi.DataField {
         if (th < 2) {
             return;
         }
-        // 길이: 쓸 수 있는 폭, 단 칸 높이만큼까지만 (기어비가 큰 숫자라 윗줄이 비어도 너무 길어지지 않게)
+        // 길이: 쓸 수 있는 폭, 단 윗줄 높이의 2.1배까지 (기어비가 큰 숫자라 윗줄이 비어도 너무 길어지지 않게)
         var len = xMax - x0;
-        var lenMax = (h * 105) / 100;
+        var lenMax = (h * 210) / 100;
         if (len > lenMax) { len = lenMax; }
         if (len < th * 2) {
             return;

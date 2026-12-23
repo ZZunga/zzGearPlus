@@ -59,7 +59,7 @@ Change settings in the Garmin Connect IQ app or Garmin Express.
 
 [What's new]
 v1.0.6
-- The small front chainring bar in a 10-field slot now lies flat, stacked top to bottom (largest ring on top, current front gear in blue), so triple cranksets fit too.
+- The small front chainring bar in a 10-field slot now lies flat, stacked top to bottom (largest ring on top, current front gear in blue), so triple cranksets fit too. The bars stretch over the space left by the gear ratio and battery on that line.
 - Bar view, wide short fields: the bars now start right after the gear number at the bottom left instead of after the title, using the left half of the field.
 v1.0.5
 - With the large number set to gear ratio, the values swapped places but the colours did not, so the gear number showed in blue. The gear ratio is now blue wherever it appears (red on cross-chaining) and the gear number uses the text colour.
