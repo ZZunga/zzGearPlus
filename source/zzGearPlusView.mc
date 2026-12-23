@@ -334,38 +334,42 @@ class zzGearPlusView extends WatchUi.DataField {
         }
     }
 
-    // 좁은 칸 윗줄의 작은 앞 체인링 막대 (아래 카세트 막대와 같은 규칙: 높이 = 톱니 크기, 현재 = 파랑).
+    // 좁은 칸 윗줄의 작은 앞 체인링 막대. 가로로 눕혀 위아래로 쌓는다 (위 = 큰 링, 길이 = 톱니 크기, 현재 = 파랑).
+    //  세로로 세우면 3단 크랭크가 1060 10칸에서 1px 모자라 가로형으로 바꿈.
     //  x0 ~ xMax 안에 다 들어가지 않으면 그리지 않는다
     hidden function drawFrontMini(dc, x0, xMax, top, bot) {
         var n = (Gears.fMax != null) ? Gears.fMax : 2;
         if (n < 1) { n = 1; }
         if (n > 3) { n = 3; }
         var h = bot - top;
-        var bw = (h * 26) / 100;
-        if (bw < 2) { bw = 2; }
-        var gap = (h * 18) / 100;
-        if (gap < 2) { gap = 2; }
-        var step = bw + gap;
-        if (h < 8 || x0 + step * n - gap > xMax) {
+        if (h < 8) {
             return;
         }
-        var mark = h / 12;
-        if (mark < 2) { mark = 2; }
-        var bh0 = h - mark - 1;
+        var gap = (h * 13) / 100;
+        if (gap < 2) { gap = 2; }
+        var th = (h - gap * (n - 1)) / n;
+        var thMax = (h * 25) / 100;
+        if (th > thMax) { th = thMax; }
+        if (th < 2) {
+            return;
+        }
+        // 길이: 쓸 수 있는 폭, 단 칸 높이만큼까지만 (기어비가 큰 숫자라 윗줄이 비어도 너무 길어지지 않게)
+        var len = xMax - x0;
+        var lenMax = (h * 105) / 100;
+        if (len > lenMax) { len = lenMax; }
+        if (len < th * 2) {
+            return;
+        }
+        var total = th * n + gap * (n - 1);
+        var y = top + (h - total) / 2;
         var cur = Gears.frontPos();
         var base = mDark ? 0x3A3A40 : 0xC6C6CC;
-        var x = x0;
-        for (var i = 0; i < n; i++) {
-            var bh = (n <= 1) ? bh0 : ((bh0 * (58 + (42 * i) / (n - 1))) / 100);
-            if (i == cur) {
-                dc.setColor(mBlue, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(x, bot - bh, bw, bh);
-                dc.fillRectangle(x, bot - bh - mark - 1, bw, mark);
-            } else {
-                dc.setColor(base, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(x, bot - bh, bw, bh);
-            }
-            x += step;
+        for (var r = 0; r < n; r++) {
+            var i = n - 1 - r;                      // 맨 위가 가장 큰 링
+            var bl = (n <= 1) ? len : ((len * (58 + (42 * i) / (n - 1))) / 100);
+            dc.setColor((i == cur) ? mBlue : base, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x0, y, bl, th);
+            y += th + gap;
         }
     }
 
