@@ -429,12 +429,14 @@ class zzGearPlusView extends WatchUi.DataField {
         dc.setColor(mFg, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, f.titleY, mTitleF, title, Graphics.TEXT_JUSTIFY_LEFT);
         var leftEnd = x + dc.getTextWidthInPixels(title, mTitleF);
+        var numEnd = f.L;                           // 왼쪽 아래 기어 숫자의 오른쪽 끝
 
         // 왼쪽 아래: 큰 숫자 자리 (기본 기어 단수, 설정에 따라 기어비)
         if (mCfg.showValues && mMainF != null) {
             var wRef = dc.getTextWidthInPixels(mainRef(true), mMainF);
             dc.setColor(mMainColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(f.L, f.mainTop, mMainF, mainValue(true), Graphics.TEXT_JUSTIFY_LEFT);
+            numEnd = f.L + wRef + f.ug * 2;
             if (f.L + wRef > leftEnd) {
                 leftEnd = f.L + wRef;
             }
@@ -454,7 +456,10 @@ class zzGearPlusView extends WatchUi.DataField {
         }
 
         // 구동계: 타이틀 줄 아래부터 칸 바닥까지 (앞 체인링이 10분할 칸 동심원과 같은 크기가 된다)
-        drawTrain(dc, f, leftEnd + f.ug * 2, f.R, f.T + f.tlineH, f.B, 100, f.w / 2);
+        //  막대 보기는 타이틀 줄 아래라 이름과 겹치지 않으므로, 왼쪽 아래 기어 숫자 바로 옆부터 칸 끝까지 쓴다.
+        //  (전에는 이름 끝에서 시작해 칸 왼쪽 절반이 비었다)
+        var aL = (mCfg.gearView == Config.GV_BAR) ? numEnd : (leftEnd + f.ug * 2);
+        drawTrain(dc, f, aL, f.R, f.T + f.tlineH, f.B, 100, f.w / 2);
     }
 
     // 넓고 높은 칸: 구동계를 가운데 크게, 맨 아랫줄에 단수·기어비·톱니수
